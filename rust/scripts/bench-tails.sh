@@ -6,7 +6,7 @@
 # compiler, commit), its load before and after, the exact command, and the results.
 #
 # Linux (the target) and macOS (Intel or Apple Silicon) are supported. On Linux, set
-# BENCH_CPU to an isolated core (docs/LINUX.md section 4.1) to run the harness pinned there:
+# BENCH_CPU to an isolated core (docs/LINUX.md section 2) to run the harness pinned there:
 #   BENCH_CPU=2 scripts/bench-tails.sh
 #
 # Usage (from rust/):  scripts/bench-tails.sh [extra options for `tails`]

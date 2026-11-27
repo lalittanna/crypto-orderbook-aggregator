@@ -179,7 +179,7 @@ rust/bench-results/              recorded benchmark runs
 | [CONSIDERATIONS.md](CONSIDERATIONS.md) | Pitfalls of live multi-venue order book data, and how each is handled |
 | [docs/DESIGN.md](docs/DESIGN.md) | Each component's design and the reasons for it; verification; measurement method |
 | [docs/LATENCY.md](docs/LATENCY.md) | Measured latencies: per stage, per component, live |
-| [docs/LINUX.md](docs/LINUX.md) | The target platform: what is in the code for Linux, what to add, expected impact |
+| [docs/LINUX.md](docs/LINUX.md) | Running on Linux: location, host tuning, flags, checks, planned I/O work |
 | [docs/BENCHMARKING.md](docs/BENCHMARKING.md) | Running every benchmark and checking the run |
 
 ## Limitations

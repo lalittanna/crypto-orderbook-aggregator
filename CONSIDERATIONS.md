@@ -170,6 +170,6 @@ In order of size ([`docs/LATENCY.md`](docs/LATENCY.md) has the measurements):
   never leaves a gap.
 - **Instrument settings reloaded** from the venues' instrument endpoints.
 - **Kernel TLS, `io_uring` or kernel bypass, and PTP-synchronised hardware timestamps**
-  ([`docs/LINUX.md`](docs/LINUX.md), section 4).
+  ([`docs/LINUX.md`](docs/LINUX.md), section 6).
 - **Monitoring and alerting** on the counters already kept: gaps, resyncs, reconnects,
   log drops, staleness and latency histograms.

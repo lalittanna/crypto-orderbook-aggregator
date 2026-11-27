@@ -14,7 +14,7 @@
 #   live.txt                60 s live against Binance + Bybit, stage histograms
 #   live-full-depth.txt     the same with Binance full depth (diff stream + REST snapshot)
 #
-# Then write RESULTS.md in that folder as described in docs/BENCHMARKING.md.
+# Then check the run as described in docs/BENCHMARKING.md, section 4.
 set -eu
 cd "$(dirname "$0")/.."
 . scripts/machine.sh
@@ -103,4 +103,4 @@ fi
 
 echo "load avg:   $(loadavg) (at end)" >> "$dir/environment.txt"
 log "done: $dir"
-log "next: write $dir/RESULTS.md as described in docs/BENCHMARKING.md"
+log "next: check the run as described in docs/BENCHMARKING.md, section 4"

@@ -1,7 +1,7 @@
 # Latency
 
-Measured latencies of this code. Estimates for a tuned Linux host are in
-[`LINUX.md`](LINUX.md), labelled as estimates.
+Measured latencies of this code. Running on a tuned Linux host is covered in
+[`LINUX.md`](LINUX.md).
 
 **Machine:** Intel Core i7-8569U (4 cores / 8 threads, 2.8 GHz), macOS 15, Rust 1.100.0.
 Release profile: fat LTO, one codegen unit, `panic = "abort"`, no `target-cpu=native`.
@@ -77,7 +77,7 @@ The wire rows move 3–10× with machine load; the in-process rows don't.
 | WebSocket decode | 53 / 191 ns | 68 / 231 ns |
 
 About 85% of the read stage is the OS's `recv`; `io_uring`, busy polling or kernel bypass
-address it ([`LINUX.md`](LINUX.md), section 4.2).
+address it ([`LINUX.md`](LINUX.md), section 6).
 
 ### The reading side, p50 / p99 / p99.9 (10⁶ rounds)
 
@@ -102,7 +102,7 @@ Parsing is ~75% of a large message (~1.1 ns per byte).
 - **Interrupts.** A thread spinning on the clock lost the CPU ~4,000 times a second for
   over 1 µs and ~2,600–2,800 times for over 10 µs, with 5.5–7.8% of CPU time lost. About
   one message in a thousand is hit, so a warm loop's p99.9 varies from 6 to 14 µs between
-  runs. An isolated Linux core removes this ([`LINUX.md`](LINUX.md), section 4.1).
+  runs. An isolated Linux core removes this ([`LINUX.md`](LINUX.md), section 2).
 - **Cold caches** when messages are sparse: 3–5× warm at p50.
 - **Message size:** the slowest messages are the largest.
 

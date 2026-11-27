@@ -1,7 +1,7 @@
 # Benchmark results
 
-Each run of `scripts/run-benchmarks.sh` writes a folder here (`<machine>-<date>/`, with a
-`RESULTS.md` following `docs/BENCHMARKING.md`). Each run of `scripts/bench-tails.sh`
+Each run of `scripts/run-benchmarks.sh` writes a folder here (`<machine>-<date>/`; `docs/BENCHMARKING.md` explains
+how to check it). Each run of `scripts/bench-tails.sh`
 alone writes one `tails-<machine>-<date>.txt` file.
 
 | Run | Machine | Load average (start → end) | Notes |
