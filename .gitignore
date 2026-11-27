@@ -1,0 +1,12 @@
+# Build output, in the workspace and in each fuzz crate
+target/
+
+# Fuzzing working data (rust/scripts/seed_fuzz_corpus.sh regenerates the corpus)
+corpus/
+artifacts/
+coverage/
+
+# Local editor and OS files
+.idea/
+.vscode/
+.DS_Store

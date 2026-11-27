@@ -1,0 +1,14 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 1bc15af34c2f70a5ca3dbf3ff3334dd33020fc4ecbd32901ae60577d70eadc86 # shrinks to ops = [(601, 1), (602, 1), (603, 1), (8793, 1)]
+cc c999b052a97619114b504b38cabf6f0865b4dab913315941203b4ab92bc6b355 # shrinks to ops = [(441, 1), (442, 1), (443, 1), (444, 1), (445, 1), (446, 1), (447, 1), (448, 1), (449, 1), (450, 1), (451, 1), (452, 1), (453, 1), (1086, 1), (454, 1), (455, 1), (456, 1), (457, 1), (458, 1), (459, 1), (460, 1), (461, 1), (462, 1), (463, 1), (464, 1), (465, 1), (466, 1), (467, 1), (468, 1), (469, 1), (470, 1), (471, 1), (472, 1), (473, 1), (474, 1), (475, 1), (172, 1), (173, 1), (174, 1), (175, 1), (176, 1), (177, 1), (178, 1), (179, 1), (22, 1), (476, 1), (23, 1), (24, 1), (477, 1), (25, 1), (26, 1), (27, 1), (28, 1), (29, 1), (30, 1), (31, 1), (32, 1), (33, 1), (34, 1), (35, 1), (36, 1), (37, 1), (180, 1), (1122, 1), (38, 1)]
+cc 6ea4c0e3e151ed5f0dd4ecef77a7fa6373c17d860187128305f5daabfbf98276 # shrinks to ops = [(1345, 0), (8269, 1), (8268, 1)]
+cc e38413cd31d4839dd1feef14df108637e52704bbfadf23a8d8dcb8958bed8742 # shrinks to ops = [Snapshot([], [1000, 1001, 1002, 1003, 1004, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 1015, 1065]), Apply(false, 1016, 1)]
+cc f7cd272cf0c2a737619f90644ba631727959bfbd51cacc9553b6281e9c9684a2 # shrinks to ops = [Apply(false, 1009, 1), Apply(true, 1009, 1)]
+cc e8c4973f9cb949ff54a0bafe08400ad4876a0732eea068de8c96ac20af74ddde # shrinks to ops = [(true, 23558, 1), (true, 15367, 1), (true, 15366, 0)]
+cc 1c5e45c73456e0237020df8d56a719602ed3e9b688d1945af3c8ae80ca77be10 # shrinks to ops = [Apply(false, 953, 1), Apply(false, 954, 1), Apply(false, 953, 0)]
+cc 51f257ef5ac837ae511f9f421fbb2ebdf417bc7e099d03d4aab0350e7dd6aae0 # shrinks to ops = [(false, 136, 1), (false, 137, 1), (false, 1154, 1), (false, 136, 0), (false, 0, 1)]
