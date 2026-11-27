@@ -5,7 +5,7 @@
 //! reads that is longer than the read itself means something else ran on that CPU: an
 //! interrupt, the scheduler tick, another thread. This is what sets p99.9 on a machine
 //! that isn't isolated (finding 4), and what core isolation on Linux should
-//! remove (`docs/LINUX.md` §4.1). Run it on a feed core: on a well-isolated core the
+//! remove (`docs/LINUX.md` section 4.1). Run it on a feed core: on a well-isolated core the
 //! largest gap is a few µs.
 
 use std::time::{Duration, Instant};

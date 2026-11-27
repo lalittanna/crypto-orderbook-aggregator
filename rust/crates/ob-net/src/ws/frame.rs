@@ -1,4 +1,4 @@
-//! WebSocket frames (RFC 6455 §5.2): decoding what the server sends, encoding what we send.
+//! WebSocket frames (RFC 6455 section 5.2): decoding what the server sends, encoding what we send.
 //!
 //! ```text
 //!  0                   1                   2                   3
@@ -22,11 +22,11 @@
 //! **Strict:** we reject everything RFC 6455 says a client must reject, plus a few things
 //! it merely discourages, because a market-data server never needs them and accepting
 //! them only widens what we must handle:
-//! * a masked frame from the server (§5.1: the client MUST close);
+//! * a masked frame from the server (section 5.1: the client MUST close);
 //! * any RSV bit set (no extension was negotiated);
 //! * an unknown opcode;
 //! * a control frame (close/ping/pong) that is fragmented or longer than 125 bytes;
-//! * a length in the 16- or 64-bit form when a shorter form would do (§5.2: "the minimal
+//! * a length in the 16- or 64-bit form when a shorter form would do (section 5.2: "the minimal
 //!   number of bytes MUST be used");
 //! * a 64-bit length with the top bit set, or larger than our configured maximum.
 
@@ -78,7 +78,7 @@ pub struct Frame<'a> {
     pub payload: &'a [u8],
 }
 
-/// A protocol violation. Each maps to the close code to send (RFC 6455 §7.4.1).
+/// A protocol violation. Each maps to the close code to send (RFC 6455 section 7.4.1).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum WsError {
     /// The server masked a frame.
@@ -164,7 +164,7 @@ pub fn decode_frame(buf: &[u8], max_payload: usize) -> Result<Option<(Frame<'_>,
                 return Err(WsError::NonMinimalLength);
             }
             if len >> 63 != 0 {
-                return Err(WsError::TooBig); // §5.2: the most significant bit MUST be 0
+                return Err(WsError::TooBig); // section 5.2: the most significant bit MUST be 0
             }
             (len, 10_usize)
         }
@@ -208,7 +208,7 @@ const fn header_len(len: usize, masked: bool) -> usize {
     if masked { base + 4 } else { base }
 }
 
-/// Appends a frame as a **client** sends it: masked with `mask` (RFC 6455 §5.3 requires
+/// Appends a frame as a **client** sends it: masked with `mask` (RFC 6455 section 5.3 requires
 /// every client frame to be masked with a fresh, unpredictable key; the caller supplies
 /// it from a random source).
 pub fn encode_client_frame(
@@ -270,7 +270,7 @@ mod tests {
 
     #[test]
     fn rfc_6455_examples() {
-        // §5.7: a single-frame unmasked text message "Hello".
+        // section 5.7: a single-frame unmasked text message "Hello".
         let (f, n) = decode_frame(&[0x81, 0x05, 0x48, 0x65, 0x6c, 0x6c, 0x6f], MAX)
             .unwrap()
             .unwrap();
@@ -278,7 +278,7 @@ mod tests {
             (f.fin, f.opcode, f.payload, n),
             (true, Opcode::Text, &b"Hello"[..], 7)
         );
-        // §5.7: fragmented "Hel" + "lo".
+        // section 5.7: fragmented "Hel" + "lo".
         let (f, _) = decode_frame(&[0x01, 0x03, 0x48, 0x65, 0x6c], MAX)
             .unwrap()
             .unwrap();
@@ -293,12 +293,12 @@ mod tests {
             (f.fin, f.opcode, f.payload),
             (true, Opcode::Continuation, &b"lo"[..])
         );
-        // §5.7: unmasked ping "Hello".
+        // section 5.7: unmasked ping "Hello".
         let (f, _) = decode_frame(&[0x89, 0x05, 0x48, 0x65, 0x6c, 0x6c, 0x6f], MAX)
             .unwrap()
             .unwrap();
         assert_eq!(f.opcode, Opcode::Ping);
-        // §5.7: the masked "Hello" a *client* sends; our encoder must produce exactly it.
+        // section 5.7: the masked "Hello" a *client* sends; our encoder must produce exactly it.
         let mut out = Vec::new();
         encode_client_frame(
             &mut out,

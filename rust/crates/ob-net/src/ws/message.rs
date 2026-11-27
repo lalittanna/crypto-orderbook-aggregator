@@ -1,4 +1,4 @@
-//! WebSocket messages (RFC 6455 §5.4–5.6): frames reassembled into messages.
+//! WebSocket messages (RFC 6455 sections 5.4–5.6): frames reassembled into messages.
 //!
 //! A message is usually one frame (FIN set). The protocol also allows splitting one text
 //! or binary message into several frames (a first frame, then `Continuation` frames,
@@ -17,7 +17,7 @@ use super::frame::{DEFAULT_MAX_PAYLOAD, Opcode, WsError, decode_frame};
 pub struct ReaderConfig {
     /// Largest message accepted (single frame or reassembled), bytes.
     pub max_message: usize,
-    /// Check that text messages are valid UTF-8, as RFC 6455 §8.1 requires. Costs a pass
+    /// Check that text messages are valid UTF-8, as RFC 6455 section 8.1 requires. Costs a pass
     /// over every message.
     pub validate_utf8: bool,
 }
@@ -31,7 +31,7 @@ impl Default for ReaderConfig {
     }
 }
 
-/// A close frame's content (RFC 6455 §5.5.1).
+/// A close frame's content (RFC 6455 section 5.5.1).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct CloseFrame<'a> {
     /// Why (1000 = normal, 1001 = going away, 1008 = policy, ...).
@@ -169,7 +169,7 @@ fn close(payload: &[u8]) -> Result<Option<CloseFrame<'_>>, WsError> {
         [_] => Err(WsError::BadClose),
         [hi, lo, reason @ ..] => {
             let code = u16::from_be_bytes([*hi, *lo]);
-            // Codes a peer may send (RFC 6455 §7.4, plus 1012–1014 registered later with
+            // Codes a peer may send (RFC 6455 section 7.4, plus 1012–1014 registered later with
             // IANA). 1004–1006 and 1015 are reserved and must never appear on the wire.
             let valid = matches!(code, 1000..=1003 | 1007..=1014 | 3000..=4999);
             let reason = core::str::from_utf8(reason).map_err(|_| WsError::BadClose)?;

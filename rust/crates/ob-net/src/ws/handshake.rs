@@ -1,4 +1,4 @@
-//! The opening handshake (RFC 6455 §4): an HTTP/1.1 upgrade request from us, and a check
+//! The opening handshake (RFC 6455 section 4): an HTTP/1.1 upgrade request from us, and a check
 //! of the server's `101 Switching Protocols` answer.
 //!
 //! Runs once per connection, so clarity matters more than speed here. What it checks:
@@ -8,16 +8,16 @@
 //! * `Sec-WebSocket-Accept` = base64(SHA-1(our key + the RFC's fixed GUID)). This proves
 //!   the server really speaks WebSocket and isn't, say, a cache replaying a response;
 //! * **no** `Sec-WebSocket-Extensions` or `Sec-WebSocket-Protocol`: we asked for neither,
-//!   so a server that answers with one is broken (§4.1). In particular no
+//!   so a server that answers with one is broken (section 4.1). In particular no
 //!   `permessage-deflate` compression, which would cost CPU on every message.
 
-/// The fixed GUID from RFC 6455 §1.3.
+/// The fixed GUID from RFC 6455 section 1.3.
 const GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
 /// The largest handshake response we'll buffer before giving up.
 pub const MAX_RESPONSE: usize = 16 * 1024;
 
-/// Standard base64 (RFC 4648 §4), with padding.
+/// Standard base64 (RFC 4648 section 4), with padding.
 pub fn base64(data: &[u8]) -> String {
     const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
@@ -154,12 +154,12 @@ mod tests {
 
     #[test]
     fn accept_key_rfc_6455_example() {
-        // RFC 6455 §1.3: the key "dGhlIHNhbXBsZSBub25jZQ==" must give this accept value.
+        // RFC 6455 section 1.3: the key "dGhlIHNhbXBsZSBub25jZQ==" must give this accept value.
         assert_eq!(
             expected_accept("dGhlIHNhbXBsZSBub25jZQ=="),
             "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
         );
-        // §4.1: the key is 16 random bytes, base64-encoded (24 characters).
+        // section 4.1: the key is 16 random bytes, base64-encoded (24 characters).
         assert_eq!(client_key(*b"the sample nonce"), "dGhlIHNhbXBsZSBub25jZQ==");
     }
 

@@ -4,7 +4,7 @@
 //! cycles. Compilers avoid it for constant divisors with the method below; this
 //! precomputes the same constants once per divisor (a tick or a lot).
 //!
-//! The method (Granlund & Montgomery 1994; Hacker's Delight §10-17; Lemire et al. 2019):
+//! The method (Granlund & Montgomery 1994; Hacker's Delight section 10-17; Lemire et al. 2019):
 //! write `d = odd · 2^k`, and let `inv` be the inverse of `odd` modulo 2^64
 //! (`odd · inv ≡ 1`). Then `n` is a multiple of `d` exactly when
 //! `rotate_right(n · inv, k) <= u64::MAX / d` (wrapping multiply): one multiply, one

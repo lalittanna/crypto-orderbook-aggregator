@@ -16,8 +16,8 @@
 //! would decrypt each record into a freshly allocated `Vec` to be copied here.)
 //!
 //! **Protocol duties handled here:** pings are answered with a pong carrying the same
-//! payload (RFC 6455 §5.5.2), and a close from the server is echoed before the
-//! connection is considered closed (§5.5.1). Both are still returned to the caller, which
+//! payload (RFC 6455 section 5.5.2), and a close from the server is echoed before the
+//! connection is considered closed (section 5.5.1). Both are still returned to the caller, which
 //! may want to count them.
 
 use std::io::{self, Read, Write};
@@ -170,7 +170,7 @@ pub struct WsConnection {
     last_kernel_wait_ns: Option<u64>,
 }
 
-/// One maximum-size TLS record, header included (RFC 8446 §5.2).
+/// One maximum-size TLS record, header included (RFC 8446 section 5.2).
 const TLS_RECORD: usize = HEADER + MAX_BODY;
 
 impl WsConnection {
@@ -344,7 +344,7 @@ impl WsConnection {
         };
         let (start, end) = (self.rb.start, self.rb.end);
         if matches!(opcode, Opcode::Ping | Opcode::Close) {
-            // Rare: protocol duties first (RFC 6455 §5.5): answer a ping with the same
+            // Rare: protocol duties first (RFC 6455 section 5.5): answer a ping with the same
             // payload, echo a close once. The decode below validates the frame (e.g. the
             // close code); what's needed is copied out so `self` is free to send.
             let decoded = self
@@ -421,7 +421,7 @@ impl WsConnection {
 
     fn send_frame(&mut self, opcode: Opcode, payload: &[u8]) -> Result<(), NetError> {
         let mut mask = [0_u8; 4];
-        tls::random(&mut mask)?; // RFC 6455 §5.3: a fresh unpredictable key per frame
+        tls::random(&mut mask)?; // RFC 6455 section 5.3: a fresh unpredictable key per frame
         self.frame.clear();
         encode_client_frame(&mut self.frame, true, opcode, payload, mask);
         self.tls.seal_app(&self.frame, &mut self.out)?;

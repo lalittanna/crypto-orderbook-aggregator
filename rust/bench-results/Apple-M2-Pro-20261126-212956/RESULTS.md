@@ -25,20 +25,20 @@ load avg:   { 3.34 4.99 5.57 } (after)
 - Live full depth: passed — `gaps 0 rejected 0 resyncs 0 reconnects 0 disconnects 0`, for both venues
 - Criterion ran every suite: passed — `74` benchmark lines
 
-## A. Our code per message (tails.txt §1 and §2, row "read start → published")
+## A. Our code per message (tails.txt section 1 and section 2, row "read start → published")
 | Stream | Warm p50 / p99 / p99.9 | Cold p50 / p99 / p99.9 |
 | binance depth20+bookTicker | 208 ns / 250 ns / 1.08 µs | 958 ns / 1.96 µs / 6.42 µs |
 | bybit orderbook.50+1 | 333 ns / 3.83 µs / 7.38 µs | 1.12 µs / 4.96 µs / 9.46 µs |
 | binance full depth | 3.29 µs / 28.09 µs / 32.34 µs | 4.83 µs / 29.50 µs / 32.43 µs |
 
-## B. The whole receive path (tails.txt §3)
+## B. The whole receive path (tails.txt section 3)
 | | read p50 / p99 / p99.9 | read start → published p50 / p99 / p99.9 | sent → published p50 / p99 / p99.9 |
 | Binance, busy | 4.13 µs / 8.88 µs / 21.34 µs | 4.42 µs / 9.79 µs / 23.05 µs | 14.13 µs / 24.38 µs / 43.71 µs |
 | Bybit, busy | 3.83 µs / 9.17 µs / 21.47 µs | 4.71 µs / 11.34 µs / 24.13 µs | 14.42 µs / 25.47 µs / 56.90 µs |
 | Binance, sparse | 10.05 µs / 36.51 µs / 50.81 µs | 10.38 µs / 37.31 µs / 52.51 µs | 33.82 µs / 68.48 µs / 89.47 µs |
 | Bybit, sparse | 10.29 µs / 36.64 µs / 47.68 µs | 10.92 µs / 37.76 µs / 50.59 µs | 34.85 µs / 69.06 µs / 90.05 µs |
 
-## C. The read stage, taken apart (tails.txt §5), p50 / p99 / p99.9
+## C. The read stage, taken apart (tails.txt section 5), p50 / p99 / p99.9
 | | Binance | Bybit |
 | recv, data waiting | 1.67 µs / 6.29 µs / 12.71 µs | 1.75 µs / 5.96 µs / 13.29 µs |
 | recv, nothing yet | 250 ns / 583 ns / 791 ns | 250 ns / 666 ns / 833 ns |
@@ -46,7 +46,7 @@ load avg:   { 3.34 4.99 5.57 } (after)
 | ours: decrypt in place | 83 ns / 166 ns / 250 ns | 83 ns / 375 ns / 458 ns |
 | AES-128-GCM alone | 83 ns / 125 ns / 208 ns | 83 ns / 375 ns / 458 ns |
 
-## D. Slowest messages (tails.txt §6): copy the two tables verbatim
+## D. Slowest messages (tails.txt section 6): copy the two tables verbatim
 
 ```text
   bybit orderbook.50+1 (parse is 58% of all handling time)
@@ -63,7 +63,7 @@ load avg:   { 3.34 4.99 5.57 } (after)
     line 92                       11355     533   13.92 µs   10.21 µs      3.71 µs   0.90 ns
 ```
 
-## E. Reader queries (tails.txt §4), p50 / p99 / p99.9: writer idle | writer busy
+## E. Reader queries (tails.txt section 4), p50 / p99 / p99.9: writer idle | writer busy
 | Query | Writer idle | Writer busy |
 | timer floor (empty) | 1 ns / 1 ns / 41 ns | 1 ns / 1 ns / 41 ns |
 | refresh (copy changed books) | 1 ns / 41 ns / 41 ns | 1 ns / 125 ns / 583 ns |
@@ -72,7 +72,7 @@ load avg:   { 3.34 4.99 5.57 } (after)
 | optimal execution, buy 1 BTC | 375 ns / 458 ns / 1.88 µs | 83 ns / 458 ns / 541 ns |
 | arbitrage scan | 1 ns / 41 ns / 41 ns | 1 ns / 41 ns / 41 ns |
 
-## F. Jitter (tails.txt §7): the gap row and the "interruptions per second" line, verbatim
+## F. Jitter (tails.txt section 7): the gap row and the "interruptions per second" line, verbatim
 ```text
   gap between consecutive clock reads      4228591616     1 ns      1 ns     41 ns     41 ns     41 ns    1.56 ms
     interruptions per second: 3139 over 1 µs, 325 over 10 µs, 1.2 over 100 µs; CPU time lost: 1.981%

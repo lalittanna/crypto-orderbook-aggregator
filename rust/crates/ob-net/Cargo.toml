@@ -11,7 +11,7 @@ publish.workspace = true
 # OS-level socket tuning and kernel receive timestamps.
 ob-os = { path = "../ob-os" }
 # SHA-1 is needed once per connection, to check the server's handshake answer
-# (RFC 6455 §4.2.2). Tiny, dependency-free; never on the hot path.
+# (RFC 6455 section 4.2.2). Tiny, dependency-free; never on the hot path.
 sha1_smol = "1"
 # TLS 1.3/1.2 in Rust, with the `ring` crypto backend (AES-GCM via AES-NI; builds with
 # just a C compiler, unlike aws-lc-rs which needs cmake here). No default features: no

@@ -28,9 +28,9 @@ use crate::record::{ContentType, HEADER, Keys, MAX_BODY, MAX_PLAINTEXT, Version,
 
 /// Largest post-handshake message accepted (session tickets are a few hundred bytes).
 const MAX_HANDSHAKE_MESSAGE: usize = 1 << 16;
-/// RFC 8446 §4.6.3 KeyUpdate: message type 24.
+/// RFC 8446 section 4.6.3 KeyUpdate: message type 24.
 const KEY_UPDATE: u8 = 24;
-/// RFC 8446 §4.6.1 NewSessionTicket: message type 4.
+/// RFC 8446 section 4.6.1 NewSessionTicket: message type 4.
 const NEW_SESSION_TICKET: u8 = 4;
 /// TLS 1.2 HelloRequest (a renegotiation request): message type 0.
 const HELLO_REQUEST: u8 = 0;
@@ -253,7 +253,7 @@ impl Session {
                         .handle_new_session_ticket(&self.handshake[4..4 + len])?;
                 }
                 (Version::Tls13, KEY_UPDATE) => {
-                    // RFC 8446 §4.6.3: one byte, and it must end its record (the next
+                    // RFC 8446 section 4.6.3: one byte, and it must end its record (the next
                     // record is under the new key).
                     if len != 1 || h.len() != 5 {
                         return Err(Error::General("malformed key update".into()));
@@ -269,7 +269,7 @@ impl Session {
                         self.update_tx(out)?;
                     }
                 }
-                // Renegotiation isn't supported; RFC 5246 §7.4.1.1 lets a client
+                // Renegotiation isn't supported; RFC 5246 section 7.4.1.1 lets a client
                 // ignore the request.
                 (Version::Tls12, HELLO_REQUEST) if len == 0 => {}
                 _ => return Err(Error::General("unexpected post-handshake message".into())),
@@ -622,7 +622,7 @@ mod tests {
         }
     }
 
-    /// Nothing may follow close_notify (RFC 8446 §6.1): a record after it is an error.
+    /// Nothing may follow close_notify (RFC 8446 section 6.1): a record after it is an error.
     #[test]
     fn a_record_after_close_notify_is_an_error() {
         for (version, suite) in suites() {

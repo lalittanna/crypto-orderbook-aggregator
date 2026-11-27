@@ -8,7 +8,7 @@
 //! ```text
 //! TLS 1.3 record:  [type 23][03 03][len] [ ciphertext of (payload ‖ inner type ‖ zeros) ][ 16-byte tag ]
 //!                   └──── header = AAD ────┘
-//! nonce = iv XOR sequence number (RFC 8446 §5.3); the sequence number counts records per direction
+//! nonce = iv XOR sequence number (RFC 8446 section 5.3); the sequence number counts records per direction
 //!
 //! TLS 1.2 AES-GCM: [type][03 03][len] [ 8-byte explicit nonce ][ ciphertext ][ tag ]
 //!   nonce = iv[..4] ‖ explicit;  AAD = seq ‖ type ‖ version ‖ plaintext length (RFC 5288)
@@ -30,16 +30,16 @@ use rustls::{AlertDescription, ConnectionTrafficSecrets, Error};
 
 /// Record header: type, version (2), length (2).
 pub const HEADER: usize = 5;
-/// Largest plaintext a record may carry (RFC 8446 §5.1).
+/// Largest plaintext a record may carry (RFC 8446 section 5.1).
 pub const MAX_PLAINTEXT: usize = 1 << 14;
-/// Largest record body a peer may send (RFC 8446 §5.2: 2^14 + 256).
+/// Largest record body a peer may send (RFC 8446 section 5.2: 2^14 + 256).
 pub const MAX_BODY: usize = MAX_PLAINTEXT + 256;
 /// Every AEAD here has a 16-byte tag.
 const TAG: usize = 16;
 /// TLS 1.2 AES-GCM's explicit nonce.
 const EXPLICIT: usize = 8;
 
-/// TLS record content types (RFC 8446 §5.1).
+/// TLS record content types (RFC 8446 section 5.1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ContentType {
     /// 20: only during the handshake (middlebox compatibility).
@@ -172,8 +172,8 @@ impl Keys {
         let header: [u8; HEADER] = buf[rec..rec + HEADER]
             .try_into()
             .map_err(|_| Error::DecryptError)?;
-        // After the handshake every record says version 3.3 (RFC 8446 §5.1; RFC 5246
-        // §6.2.1). TLS 1.3 authenticates the header anyway; TLS 1.2's AAD uses a fixed
+        // After the handshake every record says version 3.3 (RFC 8446 section 5.1; RFC 5246
+        // section 6.2.1). TLS 1.3 authenticates the header anyway; TLS 1.2's AAD uses a fixed
         // version, so without this check a changed version byte would go unnoticed.
         if header[1..3] != [3, 3] {
             return Err(Error::DecryptError);
@@ -203,7 +203,7 @@ impl Keys {
                         rec + HEADER - dst..,
                     )
                     .map_err(|_| Error::DecryptError)?;
-                // Inner plaintext: payload ‖ type ‖ zero padding (RFC 8446 §5.4).
+                // Inner plaintext: payload ‖ type ‖ zero padding (RFC 8446 section 5.4).
                 let at = plain
                     .iter()
                     .rposition(|&b| b != 0)
