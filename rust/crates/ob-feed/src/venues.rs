@@ -141,6 +141,11 @@ impl Venue for Binance {
             Ok(binance::Message::Response { .. }) => Outcome::Ignored,
             Ok(binance::Message::BookTicker(t)) => self.on_ticker(t),
             Ok(binance::Message::Depth) => {
+                // A snapshot no newer than the book (a duplicate or a reordered frame)
+                // would roll it back.
+                if self.last_u.is_some_and(|u| self.msg.final_update_id <= u) {
+                    return Outcome::Ignored;
+                }
                 let gap = self
                     .last_u
                     .is_some_and(|u| self.msg.prev_final_update_id != u);
@@ -261,7 +266,8 @@ impl Bybit {
             },
         ));
         Outcome::Applied {
-            update_id: m.update_id,
+            // `orderbook.1` numbers its own updates: publish the book's sequence instead.
+            update_id: self.last_u.unwrap_or_default(),
             exchange_ts: m.ts,
             gap: false,
             top: true,

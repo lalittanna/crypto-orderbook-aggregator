@@ -383,21 +383,23 @@ impl Impact {
             return None;
         }
         let n = self.notional.raw();
+        // Floor, plus one for a buy when there is a remainder: never overflows.
         let avg = match self.took {
-            Side::Ask => (n + q - 1).div_euclid(q),
+            Side::Ask => n.div_euclid(q) + i128::from(n.rem_euclid(q) != 0),
             Side::Bid => n.div_euclid(q),
         };
         i64::try_from(avg).ok().map(Px::from_raw)
     }
 
     /// How far the average price is from the best price, in price units (≥ 0): the cost
-    /// of the order's own size.
+    /// of the order's own size. `None` if nothing fills, or if the difference doesn't fit
+    /// in an `i64`.
     pub fn slippage(&self) -> Option<i64> {
         let (vwap, best) = (self.vwap()?.raw(), self.best_px?.raw());
-        Some(match self.took {
-            Side::Ask => vwap - best,
-            Side::Bid => best - vwap,
-        })
+        match self.took {
+            Side::Ask => vwap.checked_sub(best),
+            Side::Bid => best.checked_sub(vwap),
+        }
     }
 }
 
@@ -416,10 +418,11 @@ impl<const CAP: usize> OrderBook<CAP> {
 /// Walks `levels` (best first) until `qty` is filled. Generic, so each side gets its own
 /// inlined loop.
 fn sweep(levels: impl Iterator<Item = Level>, took: Side, qty: Qty) -> Impact {
+    let mut levels = levels.peekable();
     let mut impact = Impact {
         filled: Qty::ZERO,
         notional: Notional::from_raw(0),
-        best_px: None,
+        best_px: levels.peek().map(|l| l.px),
         worst_px: None,
         levels: 0,
         complete: false,
@@ -433,7 +436,6 @@ fn sweep(levels: impl Iterator<Item = Level>, took: Side, qty: Qty) -> Impact {
         let take = left.min(l.qty);
         left -= take;
         impact.notional += l.px.notional(take);
-        impact.best_px.get_or_insert(l.px);
         impact.worst_px = Some(l.px);
         impact.levels += 1;
     }
@@ -717,13 +719,41 @@ mod tests {
         assert!(!i.complete);
         assert_eq!((i.filled, i.levels), (q("3"), 2));
         assert_eq!(i.vwap(), Some(spec().parse_px("98.3").unwrap())); // 98.333… down
-        // Nothing to do, and an empty side.
+        // Nothing to do: the best price is still reported. An empty side has none.
         let i = b.market_impact(Side::Ask, Qty::ZERO);
         assert!(i.complete);
-        assert_eq!((i.levels, i.best_px, i.vwap()), (0, None, None));
+        assert_eq!(
+            (i.levels, i.best_px, i.vwap()),
+            (0, Some(spec().parse_px("100.0").unwrap()), None)
+        );
         let empty: OrderBook = OrderBook::new();
         let i = empty.market_impact(Side::Ask, q("1"));
         assert_eq!((i.filled, i.vwap(), i.complete), (Qty::ZERO, None, false));
+        assert_eq!(i.best_px, None);
+    }
+
+    #[test]
+    fn impact_arithmetic_never_overflows_at_the_extremes() {
+        let at = |notional: i128, filled: i64, best: i64, took: Side| Impact {
+            filled: Qty::from_raw(filled).unwrap(),
+            notional: Notional::from_raw(notional),
+            best_px: Some(Px::from_raw(best)),
+            worst_px: None,
+            levels: 1,
+            complete: true,
+            took,
+        };
+        // Rounding up the largest notional: no overflow, and too large for a price.
+        assert_eq!(at(i128::MAX, 3, 0, Side::Ask).vwap(), None);
+        assert_eq!(at(i128::MIN, 3, 0, Side::Bid).vwap(), None);
+        // Rounding is still exact where it fits: 7 / 2 = 3.5 → 4 up, 3 down.
+        assert_eq!(at(7, 2, 0, Side::Ask).vwap(), Some(Px::from_raw(4)));
+        assert_eq!(at(7, 2, 0, Side::Bid).vwap(), Some(Px::from_raw(3)));
+        assert_eq!(at(-7, 2, 0, Side::Ask).vwap(), Some(Px::from_raw(-3)));
+        // A slippage that doesn't fit in an i64 is reported as None, not wrapped.
+        let wide = at(i128::from(i64::MAX), 1, i64::MIN, Side::Ask);
+        assert_eq!(wide.vwap(), Some(Px::from_raw(i64::MAX)));
+        assert_eq!(wide.slippage(), None);
     }
 
     #[test]

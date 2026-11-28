@@ -17,6 +17,8 @@
 //! ## What the rule assumes (and the real world may not give)
 //! * Fees are proportional to notional (true for taker fees; fixed per-order costs or
 //!   minimum order sizes would break pure greedy).
+//! * Venue minimums (minimum order quantity, minimum notional) are not checked: a small
+//!   child order in a plan may be below a venue's minimum and be rejected there.
 //! * The visible book is what you'll get: no hidden liquidity, and nothing changes while
 //!   orders travel to the venues (a few ms at best; others are racing for the same levels).
 //! * Quantities requested are multiples of the instrument's lot; levels already are.
@@ -43,6 +45,19 @@ pub enum Action {
 
 /// Fees are expressed in parts per million of notional.
 pub const PPM: i128 = 1_000_000;
+
+/// `⌈n / d⌉` for `d > 0`, without the overflow of `(n + d - 1) / d`.
+fn ceil_div(n: i128, d: i128) -> i128 {
+    n.div_euclid(d) + i128::from(n.rem_euclid(d) != 0)
+}
+
+/// The fee on `gross` at `fee_ppm` parts per million, rounded up: never under-estimate a
+/// cost. Split as `gross = a·PPM + r` so no intermediate overflows: with `fee_ppm < PPM`,
+/// `|a · fee_ppm| < |gross|` and `r · fee_ppm < PPM²`.
+fn fee_of(gross: i128, fee_ppm: i128) -> i128 {
+    let (a, r) = (gross.div_euclid(PPM), gross.rem_euclid(PPM));
+    a * fee_ppm + ceil_div(r * fee_ppm, PPM)
+}
 
 /// One venue's share of a plan.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -134,10 +149,10 @@ impl ExecutionPlan {
     /// earns. Rounded against us.
     pub fn vwap_including_fees(&self) -> Option<Px> {
         let total = match self.action {
-            Action::Buy => self.gross.raw() + self.fees.raw(),
-            Action::Sell => self.gross.raw() - self.fees.raw(),
+            Action::Buy => self.gross.raw().checked_add(self.fees.raw()),
+            Action::Sell => self.gross.raw().checked_sub(self.fees.raw()),
         };
-        self.average(total)
+        self.average(total?)
     }
 
     fn average(&self, notional: i128) -> Option<Px> {
@@ -148,7 +163,7 @@ impl ExecutionPlan {
         // Notional units are price units × quantity units, so dividing by the quantity
         // gives price units; round against us.
         let avg = match self.action {
-            Action::Buy => (notional + q - 1).div_euclid(q),
+            Action::Buy => ceil_div(notional, q),
             Action::Sell => notional.div_euclid(q),
         };
         i64::try_from(avg).ok().map(Px::from_raw)
@@ -266,8 +281,7 @@ impl Aggregator {
             if t.qty.is_zero() {
                 continue;
             }
-            // Rounded up: never under-estimate a cost.
-            let fee = Notional::from_raw((t.gross.raw() * h.fee_ppm + PPM - 1).div_euclid(PPM));
+            let fee = Notional::from_raw(fee_of(t.gross.raw(), h.fee_ppm));
             plan.children[plan.len] = ChildOrder {
                 venue: h.venue,
                 qty: t.qty,
@@ -282,5 +296,46 @@ impl Aggregator {
             plan.fees += fee;
         }
         plan
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{PPM, ceil_div, fee_of};
+
+    #[test]
+    fn fees_round_up_and_never_overflow() {
+        // 0.05% of 1,000,001: 500.0005 → 501. Exact multiples stay exact.
+        assert_eq!(fee_of(1_000_001, 500), 501);
+        assert_eq!(fee_of(2_000_000, 500), 1_000);
+        assert_eq!(fee_of(0, 500), 0);
+        assert_eq!(fee_of(1, 0), 0);
+        // Matches the direct formula wherever that formula doesn't overflow.
+        for g in [
+            1_i128,
+            7,
+            999_999,
+            1_000_000,
+            123_456_789_012,
+            -5,
+            -1_000_001,
+        ] {
+            for f in [0_i128, 1, 500, 550, 999_999] {
+                assert_eq!(fee_of(g, f), ceil_div(g * f, PPM), "{g} at {f} ppm");
+            }
+        }
+        // At the extremes: no overflow, and the fee stays below the notional.
+        let top = fee_of(i128::MAX, 999_999);
+        assert!(top > 0 && top < i128::MAX);
+        assert!(fee_of(i128::MIN, 999_999) > i128::MIN);
+    }
+
+    #[test]
+    fn ceiling_division_is_exact_at_the_extremes() {
+        assert_eq!(ceil_div(7, 2), 4);
+        assert_eq!(ceil_div(-7, 2), -3);
+        assert_eq!(ceil_div(6, 2), 3);
+        assert_eq!(ceil_div(i128::MAX, 2), i128::MAX / 2 + 1);
+        assert_eq!(ceil_div(i128::MIN, 3), i128::MIN / 3);
     }
 }

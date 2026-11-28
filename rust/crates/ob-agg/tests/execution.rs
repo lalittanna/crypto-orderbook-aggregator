@@ -229,3 +229,64 @@ fn fees_are_exact_and_rounded_against_us() {
     assert_eq!(sell.fees, Notional::from_raw(2));
     assert_eq!(sell.vwap_including_fees(), Some(Px::from_raw(989)));
 }
+
+#[test]
+fn equal_fee_adjusted_prices_go_to_the_lower_venue_first() {
+    // 10,000 at 0.1% and 10,010 with no fee both cost 10,010 per unit.
+    let fee_first = [
+        Venue::new(vec![], vec![lvl(10_000, 1)], 1_000),
+        Venue::new(vec![], vec![lvl(10_010, 1)], 0),
+    ];
+    let (agg, _, _) = build(&fee_first);
+    let plan = agg.optimal_execution(Action::Buy, qty(1), 0);
+    assert_eq!(children(&plan), [(0, 1, 10_000, 1)]);
+    let (agg, _, _) = build(&[
+        Venue::new(vec![], vec![lvl(10_010, 1)], 0),
+        Venue::new(vec![], vec![lvl(10_000, 1)], 1_000),
+    ]);
+    let plan = agg.optimal_execution(Action::Buy, qty(1), 0);
+    assert_eq!(children(&plan), [(0, 1, 10_010, 1)]);
+}
+
+#[test]
+#[should_panic(expected = "not below 100%")]
+fn a_fee_of_100_percent_is_refused() {
+    build(&[Venue::new(vec![], vec![lvl(100, 1)], 1_000_000)]);
+}
+
+#[test]
+#[should_panic(expected = "not below 100%")]
+fn changing_a_fee_to_100_percent_is_refused() {
+    let (mut agg, ids, _) = build(&[Venue::new(vec![], vec![lvl(100, 1)], 500)]);
+    agg.set_taker_fee(ids[0], 1_000_000);
+}
+
+#[test]
+fn an_unbounded_request_takes_what_exists() {
+    let (agg, _, _) = build(&[
+        Venue::new(vec![lvl(99, 4)], vec![lvl(100, 2)], 500),
+        Venue::new(vec![lvl(98, 1)], vec![lvl(101, 3)], 550),
+    ]);
+    let buy = agg.optimal_execution(Action::Buy, Qty::MAX, 0);
+    assert_eq!((buy.filled, buy.partial), (qty(5), true));
+    let sell = agg.optimal_execution(Action::Sell, Qty::MAX, 0);
+    assert_eq!((sell.filled, sell.partial), (qty(5), true));
+}
+
+#[test]
+fn extreme_prices_and_quantities_never_wrap() {
+    let (agg, _, _) = build(&[Venue::new(
+        vec![lvl(1, i64::MAX)],
+        vec![lvl(i64::MAX, i64::MAX)],
+        999_999,
+    )]);
+    let buy = agg.optimal_execution(Action::Buy, Qty::MAX, 0);
+    assert_eq!(buy.filled, Qty::MAX);
+    assert_eq!(buy.vwap(), Some(Px::from_raw(i64::MAX)));
+    assert!(buy.fees.raw() > 0 && buy.fees.raw() < buy.gross.raw());
+    // Including fees, the average no longer fits in a price: reported, not wrapped.
+    assert_eq!(buy.vwap_including_fees(), None);
+    let sell = agg.optimal_execution(Action::Sell, Qty::MAX, 0);
+    assert_eq!(sell.vwap(), Some(Px::from_raw(1)));
+    assert_eq!(sell.vwap_including_fees(), Some(Px::from_raw(0)));
+}

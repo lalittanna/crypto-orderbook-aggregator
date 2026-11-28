@@ -17,13 +17,21 @@ pub struct VenueConfig {
     /// is complete.
     pub depth: usize,
     /// Taker fee in parts per million of notional (0.05% = 500), for fee-aware execution;
-    /// 0 means prices only.
+    /// 0 means prices only. Must be below 1,000,000 (100%).
     pub taker_fee_ppm: u32,
 }
 
 /// The usual maximum age for [`Aggregator::new`]: far longer than a healthy stream's gap
 /// between messages, so silence that long means a dead connection.
 pub const DEFAULT_MAX_AGE: Duration = Duration::from_secs(2);
+
+/// A fee of 100% or more would make selling cost money and reverse the routing order.
+fn check_fee(taker_fee_ppm: u32) {
+    assert!(
+        i128::from(taker_fee_ppm) < crate::execution::PPM,
+        "taker fee {taker_fee_ppm} ppm is not below 100%"
+    );
+}
 
 /// Why a venue isn't used right now.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -86,7 +94,11 @@ impl Aggregator {
 
     /// Adds a venue (at start-up). Returns its ID, or `None` if [`MAX_VENUES`] are already
     /// registered.
+    ///
+    /// # Panics
+    /// If `config.taker_fee_ppm` is 100% or more: a configuration error.
     pub fn add_venue(&mut self, config: VenueConfig, reader: BookReader) -> Option<VenueId> {
+        check_fee(config.taker_fee_ppm);
         let id = VenueId(
             u8::try_from(self.slots.len())
                 .ok()
@@ -111,7 +123,11 @@ impl Aggregator {
     }
 
     /// Changes a venue's taker fee.
+    ///
+    /// # Panics
+    /// If `taker_fee_ppm` is 100% or more: a configuration error.
     pub fn set_taker_fee(&mut self, id: VenueId, taker_fee_ppm: u32) {
+        check_fee(taker_fee_ppm);
         if let Some(slot) = self.slots.get_mut(id.index()) {
             slot.config.taker_fee_ppm = taker_fee_ppm;
         }

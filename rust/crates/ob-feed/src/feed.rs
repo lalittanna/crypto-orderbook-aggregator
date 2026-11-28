@@ -300,7 +300,7 @@ impl<V: Venue, P: Probe> Feed<V, P> {
         self.last_ping_ns = now;
         self.pong_due_ns = None;
         self.snapshot_pending = false;
-        self.venue.reset();
+        self.reset_book();
         self.publish(now, VenueStatus::Syncing);
         cmds.push(Command::Log(FeedEvent::Connected));
         cmds.push(Command::Send(Request::Subscribe));
@@ -437,7 +437,7 @@ impl<V: Venue, P: Probe> Feed<V, P> {
         };
         self.stats.disconnects += 1;
         self.snapshot_pending = false;
-        self.venue.reset();
+        self.reset_book();
         self.publish(now, VenueStatus::Down);
         cmds.push(Command::Log(FeedEvent::Disconnected { retry_in: delay }));
     }
@@ -454,7 +454,7 @@ impl<V: Venue, P: Probe> Feed<V, P> {
             return self.reconnect(ReconnectReason::TooManyResyncs, cmds);
         }
         self.snapshot_pending = false;
-        self.venue.reset();
+        self.reset_book();
         self.state = State::Syncing { since_ns: now };
         self.publish(now, VenueStatus::Syncing);
         cmds.push(Command::Send(Request::Unsubscribe));
@@ -465,6 +465,13 @@ impl<V: Venue, P: Probe> Feed<V, P> {
         self.stats.reconnects += 1;
         cmds.push(Command::Log(FeedEvent::Reconnecting(reason)));
         cmds.push(Command::Reconnect);
+    }
+
+    /// Forgets the venue's book and the update it came from, so the next publish carries
+    /// no metadata from before.
+    fn reset_book(&mut self) {
+        self.venue.reset();
+        self.last_update = (0, 0);
     }
 
     fn publish(&mut self, now: u64, status: VenueStatus) {

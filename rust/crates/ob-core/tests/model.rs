@@ -204,7 +204,7 @@ fn model_impact(
     (
         filled,
         notional,
-        used.first().copied(),
+        levels.first().map(|&(px, _)| px), // the side's best, whatever the quantity
         used.last().copied(),
         used.len(),
         left == 0,

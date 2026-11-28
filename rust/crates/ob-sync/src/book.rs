@@ -73,7 +73,8 @@ const fn ask_at(i: usize) -> usize {
 /// What a publisher knows about the update besides the levels.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct BookMeta {
-    /// The venue's update ID for the last applied message.
+    /// The venue's book sequence number: the last applied depth update, or a newer
+    /// top-of-book update numbered on the same sequence. 0 while Down or Syncing.
     pub update_id: u64,
     /// The venue's timestamp for it, ms since the epoch.
     pub exchange_ts: u64,

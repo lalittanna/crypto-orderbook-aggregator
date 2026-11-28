@@ -300,3 +300,28 @@ fn bybit_newest_seq_wins_in_both_directions() {
         t("59992", "59993")
     );
 }
+
+#[test]
+fn a_bybit_overlay_publishes_the_book_sequence() {
+    let mut r = Running::new(Bybit::new(spec(), "BTCUSDT").with_top_of_book());
+    let s = r.text(&bb_msg(
+        "orderbook.50",
+        "snapshot",
+        100,
+        1000,
+        "60000",
+        "60001",
+    ));
+    assert_eq!(s.meta.update_id, 100);
+    // orderbook.1 counts its own updates (u = 7); the published ID stays the book's.
+    let s = r.text(&bb_msg(
+        "orderbook.1",
+        "snapshot",
+        7,
+        1005,
+        "60000.5",
+        "60000.6",
+    ));
+    assert_eq!(top(&s), t("60000.5", "60000.6"));
+    assert_eq!(s.meta.update_id, 100);
+}

@@ -11,7 +11,7 @@ use ob_feed::{
     Binance, Bybit, Command, Commands, Feed, FeedConfig, FeedEvent, ReconnectReason, Request,
     ResyncReason, State, Venue,
 };
-use ob_sync::{BookReader, VenueStatus, book_channel};
+use ob_sync::{BookReader, Snapshot, VenueStatus, book_channel};
 
 const SEC: u64 = 1_000_000_000;
 const MS: u64 = 1_000_000;
@@ -141,6 +141,57 @@ fn binance_gap_is_counted_but_the_next_snapshot_repairs_it() {
     }
     assert_eq!((h.feed.stats().gaps, h.feed.stats().resyncs), (1, 0));
     assert_eq!(h.status(), VenueStatus::Live);
+}
+
+#[test]
+fn binance_an_older_or_repeated_snapshot_is_ignored() {
+    let mut h = Harness::new(Binance::new(spec(), "BTCUSDT"));
+    h.connect(0);
+    let frames: Vec<&str> = BINANCE.lines().collect();
+    for (i, f) in frames[1..=5].iter().enumerate() {
+        h.text((1 + i as u64) * MS, f);
+    }
+    let before = h.reader.top();
+    let applied = h.feed.stats().applied;
+    for (i, old) in [frames[3], frames[5]].iter().enumerate() {
+        assert!(
+            h.text((10 + i as u64) * MS, old).is_empty(),
+            "no gap, no log"
+        );
+    }
+    let after = h.reader.top();
+    assert_eq!(h.feed.stats().applied, applied, "neither was applied");
+    assert_eq!(after.version, before.version, "nothing was published");
+    // The book still follows frame 5, so frame 6 continues it without a gap.
+    assert!(!logged(&h.text(20 * MS, frames[6]), FeedEvent::Gap));
+    assert_eq!(h.feed.stats().gaps, 0);
+}
+
+#[test]
+fn down_and_syncing_publish_no_metadata_from_the_old_book() {
+    let mut h = Harness::new(Binance::new(spec(), "BTCUSDT"));
+    h.connect(0);
+    let frames: Vec<&str> = BINANCE.lines().collect();
+    h.text(MS, frames[1]);
+    let meta = |h: &Harness<Binance>| {
+        let mut s = Snapshot::default();
+        h.reader.read_into(&mut s);
+        (
+            s.meta.status,
+            s.meta.update_id,
+            s.meta.exchange_ts,
+            s.bids().len(),
+        )
+    };
+    let live = meta(&h);
+    assert!(
+        live.1 > 0 && live.2 > 0,
+        "live: the snapshot's update and time"
+    );
+    h.disconnected(2 * MS);
+    assert_eq!(meta(&h), (VenueStatus::Down, 0, 0, 0));
+    h.connect(10 * SEC);
+    assert_eq!(meta(&h), (VenueStatus::Syncing, 0, 0, 0));
 }
 
 #[test]

@@ -146,7 +146,8 @@ visible depth ran out; price for a volume.
 (its price adjusted by the venue's taker fee), so the problem is a fractional knapsack and
 greedy by adjusted price is optimal. A k-way merge over the venues' books, with no sorting
 or allocation, produces one child order per venue. Rounding always goes against the
-taker.
+taker, and fee and average-price arithmetic cannot overflow. Venue minimum order sizes are
+not checked ([CONSIDERATIONS.md](../CONSIDERATIONS.md), section 7).
 
 **Why.** Local copies give a sequence of queries one consistent picture without holding
 anything shared, and time as an input makes every rule deterministic in tests.

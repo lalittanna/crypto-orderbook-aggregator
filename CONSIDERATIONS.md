@@ -161,6 +161,8 @@ In order of size ([`docs/LATENCY.md`](docs/LATENCY.md) has the measurements):
 - **A reconnect leaves a gap** in that venue's data, including at Binance's 24-hour
   disconnect.
 - **Execution prices are optimistic bounds** (section 5).
+- **Venue order minimums are not checked:** a plan can contain a child order below a
+  venue's minimum quantity or minimum notional, which that venue would reject.
 
 ## 8. Production additions
 

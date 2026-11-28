@@ -18,7 +18,7 @@ Measured on an Intel Core i7-8569U under macOS. Full tables and method are in
 | TLS decryption per record | **0.18 µs** (p99.9 under 0.6 µs) |
 | Largest Binance full-depth message (25 KB, 1,177 levels) | **37 µs** |
 | Heap allocations per message | **0**, on hot and error paths (tested) |
-| Tests | **317** (+7 ignored live and measurement tests), plus loom, Miri and fuzzing |
+| Tests | **328** (+7 ignored live and measurement tests), plus loom, Miri and fuzzing |
 
 ## Quick start
 
@@ -62,7 +62,7 @@ scripts/run-benchmarks.sh                                                 # ever
 | `isCrossed` | `OrderBook::is_crossed` (crossed or locked) | `crossed_and_locked_books_are_detected` | – |
 | **Aggregator**: combine venues | [`ob-agg`](rust/crates/ob-agg/src) over seqlock-published books | `ob-agg/tests/aggregator.rs`, `model.rs` | `ob-agg/benches/agg.rs` (`aggregator`) |
 | Best N levels across venues | [`Aggregator::best_levels`](rust/crates/ob-agg/src/aggregator.rs): merged, tagged by venue | `best_levels_merge_venues_best_first`; `model.rs` | `tails` reader section |
-| Optimal execution path | [`optimal_execution`](rust/crates/ob-agg/src/execution.rs): fee-aware, optimal | `optimality.rs` (brute force), `execution.rs`, `real_execution.rs` | `ob-agg/benches/agg.rs` (`execution`) |
+| Optimal execution path | [`optimal_execution`](rust/crates/ob-agg/src/execution.rs): fee-aware, optimal over visible depth | `optimality.rs` (brute force), `execution.rs`, `real_execution.rs` | `ob-agg/benches/agg.rs` (`execution`) |
 | Handle disconnections | [`ob-feed`](rust/crates/ob-feed/src/feed.rs): heartbeats, staleness, resync, backoff with jitter; the venue is excluded at once | `ob-feed/tests/feed.rs` (fake clock), `mock_exchange.rs` (real sockets) | – |
 | Test: zero quantity removes a level | | `zero_quantity_removes_the_level` | |
 | Test: repeated updates at one price | | `repeated_updates_at_one_price_keep_the_last_quantity` | |
